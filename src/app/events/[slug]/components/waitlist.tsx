@@ -6,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import _ from "lodash"
 import {
   CreateNewWaitListEntryButton,
   RemoveFromWaitlistButton,
@@ -34,7 +33,9 @@ export default async function Waitlist({
   registrationStart: string
   waitlist: Array<TWaitlistEntry>
 }) {
-  const sortedByDate = _.sortBy(waitlist, (row) => row.createtime)
+  const sortedByDate = [...waitlist].sort((a, b) =>
+    a.createtime.localeCompare(b.createtime),
+  )
 
   const isRegistered = sortedByDate.some(
     (row: {

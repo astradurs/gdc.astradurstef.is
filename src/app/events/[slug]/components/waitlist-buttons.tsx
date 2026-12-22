@@ -1,9 +1,8 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { TrashIcon } from "@radix-ui/react-icons"
 
-import { Loader2Icon } from "lucide-react"
+import { Loader2Icon, Trash2Icon } from "lucide-react"
 import { useActionState } from "react"
 import { addToWaitlist, removeFromWaitlist } from "../actions"
 
@@ -92,7 +91,7 @@ export function RemoveFromWaitlistButton({
         {isPending ? (
           <Loader2Icon className="animate-spin" />
         ) : (
-          <TrashIcon height="16px" width="16px" />
+          <Trash2Icon size={16} />
         )}
       </Button>
     </form>
