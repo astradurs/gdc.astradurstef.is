@@ -31,7 +31,10 @@ export async function GET(
 
   try {
     console.log({ f }, "Fetching events")
-    const events = await sanityFetch<GDCEvent[]>({ query: eventsQuery })
+    const events = await sanityFetch<GDCEvent[]>({
+      query: eventsQuery,
+      tags: ["gdcevent"],
+    })
     console.log({ f }, `Fetched ${events.length} events`)
 
     const today = dtu.local().toISODate()
