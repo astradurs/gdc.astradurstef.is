@@ -3,6 +3,7 @@ import "server-only"
 import { prisma } from "@/db/prisma-client"
 import type { user as DbUser } from "@prisma/client"
 import { withAuth } from "@workos-inc/authkit-nextjs"
+import { headers } from "next/headers"
 import { cache } from "react"
 
 export type CurrentUser = DbUser
@@ -15,6 +16,14 @@ export type CurrentUser = DbUser
  * request, however many server components call it.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Statically rendered routes (the `force-static` Sanity Studio page) get no
+  // request headers, so the AuthKit middleware header is missing and
+  // `withAuth()` would throw. There is no session to read there anyway.
+  const requestHeaders = await headers()
+  if (!requestHeaders.has("x-workos-middleware")) {
+    return null
+  }
+
   const { user } = await withAuth()
   if (!user) {
     return null
