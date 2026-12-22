@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { usePathname } from "next/navigation"
+import { signOutAction } from "../../actions/auth"
 import { ThemeSwitcher } from "../theme-switcher"
 import { DesktopNav, MobileNav } from "./navigation-menu"
 
@@ -29,9 +30,11 @@ export default function Header({
         <MobileNav />
       </div>
       <div className="flex gap-2">
-        <Button variant="outline" disabled>
-          Innskráður
-        </Button>
+        <form action={signOutAction}>
+          <Button type="submit" variant="outline">
+            Útskrá
+          </Button>
+        </form>
         <ThemeSwitcher />
       </div>
     </div>
