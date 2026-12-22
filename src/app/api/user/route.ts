@@ -23,15 +23,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  let payload: unknown
-  try {
-    payload = await request.json()
-  } catch {
-    return NextResponse.json(
-      { success: false, error: "Invalid body" },
-      { status: 400 },
-    )
-  }
+  // Verify against the raw body: the signature covers the exact bytes sent.
+  const payload = await request.text()
 
   let webhookEvent
   try {
