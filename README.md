@@ -1,30 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GDC
 
-## Getting Started
+GDC is a dinner club web app (Icelandic UI). Members sign in, browse upcoming
+dinner events, register for an event or join its waitlist, and keep track of
+restaurants. Event content is managed in Sanity; registrations, users and
+restaurants live in Postgres.
 
-First, run the development server:
+## Stack
+
+- Next.js 15 (App Router) with React 18 and TypeScript
+- Sanity (embedded Studio at `/studio`) for events
+- Prisma + Postgres for users, registrations, waitlists and restaurants
+- WorkOS AuthKit for authentication
+- Tailwind CSS, shadcn/ui and lucide icons, `next-themes` for dark mode
+- bun as the package manager
+
+## Getting started
 
 ```bash
+bun install        # also runs `prisma generate`
+cp .env.example .env.local   # then fill in the values
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts: `bun run build`, `bun start`, `bun run lint`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment variables
 
-## Learn More
+See `.env.example` for the full list (names only). In short:
 
-To learn more about Next.js, take a look at the following resources:
+- Sanity: `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`,
+  `NEXT_PUBLIC_SANITY_API_VERSION`, `SANITY_API_READ_TOKEN`
+- WorkOS: `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`,
+  `NEXT_PUBLIC_WORKOS_REDIRECT_URI`, `NEXT_PUBLIC_WORKOS_GOOGLE_REDIRECT_URI`
+- Postgres: `POSTGRES_PRISMA_URL` and `POSTGRES_URL_NON_POOLING` are used by
+  Prisma; the other `POSTGRES_*` variables are provided by Vercel Postgres
+- `HOST`: public base URL of the app
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The `db:*` scripts load `.env.development.local` through the `dotenv` CLI and
+run Prisma against the schema in `prisma/schema.prisma`:
 
-## Deploy on Vercel
+| Script | What it does |
+| --- | --- |
+| `bun run db:pull` | Introspect the database into the schema |
+| `bun run db:push` | Push the schema without creating a migration |
+| `bun run db:generate` | Generate the Prisma client |
+| `bun run db:migrate:dev` | Create and apply a migration |
+| `bun run db:migrate:reset` | Reset the database and reapply migrations |
+| `bun run db:migrate:introspect` | Create a migration named `introspected_change` |
+| `bun run db:seed` | Run the seed script |
+| `bun run studio` | Open Prisma Studio |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deployed on Vercel. `bun run build` runs `prisma generate` before `next build`.
