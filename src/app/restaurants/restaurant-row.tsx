@@ -13,7 +13,7 @@ import {
 import clsx from "clsx"
 import Link from "next/link"
 import { useActionState } from "react"
-import { TUser } from "../auth"
+import type { CurrentUser } from "@/lib/auth"
 import { upsertVote } from "./actions"
 
 type TVote = {
@@ -38,7 +38,7 @@ export function RestaurantRow({
   user,
 }: {
   restaurant: TRestaurant
-  user: TUser | null
+  user: CurrentUser | null
 }) {
   const [error, action, isPending] = useActionState(upsertVote, null)
   if (error) {

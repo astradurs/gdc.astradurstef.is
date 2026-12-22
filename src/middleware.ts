@@ -1,12 +1,9 @@
-import type { NextRequest } from "next/server"
-import { NextResponse } from "next/server"
+import { authkitMiddleware } from "@workos-inc/authkit-nextjs"
 
-export function middleware(request: NextRequest) {
-  // Add a new header x-current-path which passes the path to downstream components
-  const headers = new Headers(request.headers)
-  headers.set("x-current-path", request.nextUrl.pathname)
-  return NextResponse.next({ headers })
-}
+// Keeps the AuthKit session cookie fresh and makes the session available to
+// `withAuth()` (and so `getCurrentUser()`). Pages decide for themselves whether
+// they need a signed-in user.
+export default authkitMiddleware()
 
 export const config = {
   matcher: [

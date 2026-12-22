@@ -1,15 +1,11 @@
 import EventsGrid from "@/app/components/events-grid"
-import { getAuthorizationUrl, getUser } from "../auth"
+import { getCurrentUser, signInPath } from "@/lib/auth"
 import NotSignedIn from "../components/not-signed-in"
 
 export default async function Events() {
-  const { user, isAuthenticated } = await getUser()
-  if (isAuthenticated) {
-    console.log("User is authenticated")
-  } else {
-    console.log("User is not authenticated")
-    const authKitUrl = getAuthorizationUrl("/")
-    return <NotSignedIn authKitUrl={authKitUrl} />
+  const user = await getCurrentUser()
+  if (user === null) {
+    return <NotSignedIn signInUrl={signInPath("/")} />
   }
 
   const data = await fetch(`${process.env.HOST}/api/events`, {
@@ -23,12 +19,10 @@ export default async function Events() {
   const { futureEvents, pastEvents } = data
 
   let fullName = "Þú"
-  if (user !== null && user !== undefined) {
-    if (user.firstname !== null) {
-      fullName = user.firstname
-      if (user.lastname !== null) {
-        fullName = `${fullName} ${user.lastname}`
-      }
+  if (user.firstname !== null) {
+    fullName = user.firstname
+    if (user.lastname !== null) {
+      fullName = `${fullName} ${user.lastname}`
     }
   }
 

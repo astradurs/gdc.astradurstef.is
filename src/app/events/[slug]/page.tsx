@@ -1,4 +1,4 @@
-import { getAuthorizationUrl, getUser } from "@/app/auth"
+import { getCurrentUser, signInPath } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import EventInfo from "./components/event-info"
 import Waitlist from "./components/waitlist"
@@ -10,13 +10,9 @@ export default async function Event({
 }) {
   const p = await params
 
-  const { user, isAuthenticated } = await getUser()
-  if (isAuthenticated && user !== null) {
-    console.log("User is authenticated")
-  } else {
-    console.log("User is not authenticated")
-    const authKitUrl = getAuthorizationUrl(`/events/${p.slug}`)
-    return redirect(authKitUrl)
+  const user = await getCurrentUser()
+  if (user === null) {
+    return redirect(signInPath(`/events/${p.slug}`))
   }
 
   const event = await fetch(`${process.env.HOST}/api/events/${p.slug}`, {
@@ -26,10 +22,6 @@ export default async function Event({
 
   if (event.error !== undefined) {
     return <h2>No event found </h2>
-  }
-
-  if (user === undefined) {
-    return <h2>No user found</h2>
   }
 
   return (
