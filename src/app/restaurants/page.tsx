@@ -6,7 +6,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-import { getUser } from "../auth"
+import { getCurrentUser } from "@/lib/auth"
 import { RestaurantRow } from "./restaurant-row"
 
 type TVote = {
@@ -27,7 +27,7 @@ type TRestaurant = {
 }
 
 export default async function Restaurants() {
-  const { user } = await getUser()
+  const user = await getCurrentUser()
   const data = await fetch(`${process.env.HOST}/api/restaurants`, {
     method: "GET",
     cache: "no-store",
@@ -59,7 +59,7 @@ export default async function Restaurants() {
           <RestaurantRow
             key={restaurant.id}
             restaurant={restaurant}
-            user={user ?? null}
+            user={user}
           />
         ))}
       </TableBody>

@@ -1,7 +1,6 @@
-import { AuthKitProvider } from "@workos-inc/authkit-nextjs"
+import { getCurrentUser } from "@/lib/auth"
+import { AuthKitProvider } from "@workos-inc/authkit-nextjs/components"
 import type { Metadata } from "next"
-import { headers } from "next/headers"
-import { getAuthorizationUrl, getUser } from "./auth"
 import Header from "./components/header/header"
 import "./globals.css"
 import { Providers } from "./providers"
@@ -16,17 +15,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const headerList = await headers()
-  const pathname = headerList.get("x-current-path")
-  console.log("Current path", pathname)
-  const { isAuthenticated } = await getUser()
-  let authKitUrl = ""
-  if (isAuthenticated) {
-    console.log("User is authenticated")
-  } else {
-    console.log("User is not authenticated")
-    authKitUrl = getAuthorizationUrl(pathname ?? "/")
-  }
+  const isAuthenticated = (await getCurrentUser()) !== null
 
   return (
     <html
@@ -43,10 +32,7 @@ export default async function RootLayout({
           <AuthKitProvider>
             <main className="h-screen w-full p-2.5">
               <div className="mx-auto min-h-full max-w-5xl">
-                <Header
-                  isAuthenticated={isAuthenticated}
-                  authKitUrl={authKitUrl}
-                />
+                <Header isAuthenticated={isAuthenticated} />
                 {children}
               </div>
             </main>

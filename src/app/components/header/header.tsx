@@ -1,17 +1,15 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { signOutAction } from "../../actions/auth"
 import { ThemeSwitcher } from "../theme-switcher"
 import { DesktopNav, MobileNav } from "./navigation-menu"
 
 export default function Header({
   isAuthenticated,
-  authKitUrl,
 }: {
   isAuthenticated: boolean
-  authKitUrl: string
 }) {
   const pathname = usePathname()
   const isStudio = pathname.startsWith("/studio")
@@ -22,16 +20,6 @@ export default function Header({
   if (!isAuthenticated) {
     return null
   }
-  // get where we are in the app next
-  const authButton = isAuthenticated ? (
-    <Button variant="outline" disabled>
-      Innskráður
-    </Button>
-  ) : (
-    <Button asChild>
-      <Link href={authKitUrl}>Innskrá</Link>
-    </Button>
-  )
 
   return (
     <div className="flex justify-between">
@@ -42,7 +30,11 @@ export default function Header({
         <MobileNav />
       </div>
       <div className="flex gap-2">
-        {authButton}
+        <form action={signOutAction}>
+          <Button type="submit" variant="outline">
+            Útskrá
+          </Button>
+        </form>
         <ThemeSwitcher />
       </div>
     </div>
