@@ -1,173 +1,90 @@
 import { prisma } from "@/db/prisma-client"
+import { WorkOS } from "@workos-inc/node"
 import { NextRequest, NextResponse } from "next/server"
-import ApiEvent from "../shared/api-event"
 import DateTimeUtils from "../shared/date-time-utils"
 
-type TCreateUserBody = {
-  id: string
-  data: {
-    email: string
-    last_name?: string
-    created_at: "2024-11-05T19:05:16.592Z"
-    first_name?: string
-  }
-  event: "user.created" | "user.updated"
-}
+const workos = new WorkOS(process.env.WORKOS_API_KEY)
 
 export async function POST(request: NextRequest) {
-  const f = "user/post"
-  const apiEvent = new ApiEvent(request)
-  apiEvent.logPrettyString()
-  const mock_server_time = apiEvent.query("mock_server_time") ?? null
-  const dtu = new DateTimeUtils(mock_server_time)
-  const body = (await request.json()) as TCreateUserBody
-  try {
-    let result
-    const event = body.event
-    const { email, first_name, last_name } = body.data
-    if (event === "user.created") {
-      result = await createUser({
-        email,
-        firstName: first_name,
-        lastName: last_name,
-        dtu,
-      })
-    }
-
-    if (event === "user.updated") {
-      result = await updateUser({
-        email,
-        firstName: first_name,
-        lastName: last_name,
-        dtu,
-      })
-    }
-
-    if (result === undefined) {
-      const response = NextResponse.json(
-        {
-          success: false,
-          error: "Invalid event",
-        },
-        {
-          status: 400,
-        },
-      )
-      console.error({ f }, "❌", response)
-      return response
-    }
-
-    if (result.success) {
-      const response = NextResponse.json(
-        {
-          success: true,
-        },
-        {
-          status: 200,
-        },
-      )
-      console.log({ f }, "✅", response)
-      return response
-    } else {
-      const response = NextResponse.json(
-        {
-          success: false,
-          error: result.error,
-        },
-        {
-          status: 500,
-        },
-      )
-      console.error({ f }, "❌", response)
-      return response
-    }
-  } catch (error) {
-    console.error({ f }, "❌", error)
-    const response = NextResponse.json(
-      { error },
-      {
-        status: 500,
-      },
+  const secret = process.env.WORKOS_WEBHOOK_SECRET
+  if (!secret) {
+    console.error("WORKOS_WEBHOOK_SECRET is not set")
+    return NextResponse.json(
+      { success: false, error: "Webhook not configured" },
+      { status: 500 },
     )
-    console.log({ f }, "❌", response)
-    return response
   }
-}
 
-async function updateUser({
-  email,
-  firstName,
-  lastName,
-  dtu,
-}: {
-  email: string
-  firstName: string | undefined
-  lastName: string | undefined
-  dtu: DateTimeUtils
-}) {
-  const f = "updateUser"
-  const nowDt = dtu.local()
-  const nowISO = nowDt.toISO()
-  console.log({ f }, { email, firstName, lastName, nowISO })
+  const sigHeader = request.headers.get("workos-signature")
+  if (!sigHeader) {
+    return NextResponse.json(
+      { success: false, error: "Invalid signature" },
+      { status: 401 },
+    )
+  }
 
+  let payload: unknown
   try {
-    prisma.user.update({
-      where: {
-        email,
-      },
-      data: {
-        firstname: firstName ?? null,
-        lastname: lastName ?? null,
-        updatetime: nowISO,
-      },
+    payload = await request.json()
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Invalid body" },
+      { status: 400 },
+    )
+  }
+
+  let webhookEvent
+  try {
+    webhookEvent = await workos.webhooks.constructEvent({
+      payload,
+      sigHeader,
+      secret,
     })
-    return {
-      success: true,
-    }
-  } catch (error) {
-    console.error({ f }, "❌", error)
-    return {
-      success: false,
-      error,
-    }
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Invalid signature" },
+      { status: 401 },
+    )
   }
-}
 
-async function createUser({
-  email,
-  firstName,
-  lastName,
-  dtu,
-}: {
-  email: string
-  firstName: string | undefined
-  lastName: string | undefined
-  dtu: DateTimeUtils
-}) {
-  const f = "createUser"
-  const nowDt = dtu.local()
-  const nowISO = nowDt.toISO()
-  console.log({ f }, { email, firstName, lastName, nowISO })
+  if (
+    webhookEvent.event !== "user.created" &&
+    webhookEvent.event !== "user.updated"
+  ) {
+    return NextResponse.json(
+      { success: false, error: "Invalid event" },
+      { status: 400 },
+    )
+  }
+
+  const { email, firstName, lastName, profilePictureUrl } = webhookEvent.data
+  const mockServerTime = request.nextUrl.searchParams.get("mock_server_time")
+  const nowISO = new DateTimeUtils(mockServerTime ?? null).local().toISO()
 
   try {
-    prisma.user.create({
-      data: {
+    await prisma.user.upsert({
+      where: { email },
+      create: {
         email,
         firstname: firstName ?? null,
         lastname: lastName ?? null,
+        imageurl: profilePictureUrl ?? null,
         createtime: nowISO,
         updatetime: nowISO,
       },
+      update: {
+        firstname: firstName ?? null,
+        lastname: lastName ?? null,
+        imageurl: profilePictureUrl ?? null,
+        updatetime: nowISO,
+      },
     })
-
-    return {
-      success: true,
-    }
+    return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {
-    console.error({ f }, "❌", error)
-    return {
-      success: false,
-      error,
-    }
+    console.error("user webhook: upsert failed", error)
+    return NextResponse.json(
+      { success: false, error: "Database error" },
+      { status: 500 },
+    )
   }
 }
