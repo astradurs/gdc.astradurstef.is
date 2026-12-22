@@ -1,21 +1,40 @@
-import { revalidatePath } from "next/cache"
+import { parseBody } from "next-sanity/webhook"
+import { revalidateTag } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
-import ApiEvent from "../shared/api-event"
 
-export async function GET(request: NextRequest) {
-  const apiEvent = new ApiEvent(request)
-  apiEvent.logPrettyString()
+type WebhookPayload = { _type: string }
 
-  const path = request.nextUrl.searchParams.get("path")
-
-  if (path) {
-    revalidatePath(path)
-    return NextResponse.json({ revalidated: true, now: Date.now() })
+// Sanity webhook endpoint. Revalidates the cache tag matching the changed
+// document's `_type` (e.g. `gdcevent`).
+export async function POST(request: NextRequest) {
+  const secret = process.env.SANITY_REVALIDATE_SECRET
+  if (!secret) {
+    console.error("SANITY_REVALIDATE_SECRET is not set")
+    return NextResponse.json({ message: "Not configured" }, { status: 500 })
   }
 
-  return NextResponse.json({
-    revalidated: false,
-    now: Date.now(),
-    message: "Missing path to revalidate",
-  })
+  try {
+    const { isValidSignature, body } = await parseBody<WebhookPayload>(
+      request,
+      secret,
+      true,
+    )
+
+    if (!isValidSignature) {
+      return NextResponse.json(
+        { message: "Invalid signature" },
+        { status: 401 },
+      )
+    }
+
+    if (!body?._type) {
+      return NextResponse.json({ message: "Missing _type" }, { status: 400 })
+    }
+
+    revalidateTag(body._type)
+    return NextResponse.json({ revalidated: true, tag: body._type })
+  } catch (error) {
+    console.error("Error handling Sanity webhook", error)
+    return NextResponse.json({ message: "Bad request" }, { status: 400 })
+  }
 }

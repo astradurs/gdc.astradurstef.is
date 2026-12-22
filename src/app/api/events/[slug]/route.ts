@@ -39,6 +39,7 @@ export async function GET(
     const event: GDCEvent = await sanityFetch({
       query: eventQuery,
       params: { slug },
+      tags: ["gdcevent"],
     })
 
     if (event === null) {
@@ -161,6 +162,7 @@ export async function POST(
     const event: GDCEvent = await sanityFetch({
       query: eventQuery,
       params: { slug },
+      tags: ["gdcevent"],
     })
 
     if (event === null) {
