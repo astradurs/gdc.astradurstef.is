@@ -8,21 +8,16 @@ import { addToWaitlist, removeFromWaitlist } from "../actions"
 
 export function CreateNewWaitListEntryButton({
   isoDate,
-  email,
   isRegistered,
   registrationStatus,
   registrationStart,
 }: {
   isoDate: string
-  email: string
   isRegistered: boolean
   registrationStatus: string
   registrationStart: string
 }) {
-  const [error, action, isPending] = useActionState(addToWaitlist, null)
-  if (error) {
-    console.error("Error adding to waitlist", error)
-  }
+  const [result, action, isPending] = useActionState(addToWaitlist, null)
   if (isRegistered) {
     return (
       <Button disabled variant="outline">
@@ -52,8 +47,7 @@ export function CreateNewWaitListEntryButton({
   }
 
   return (
-    <form action={action} className="flex w-full">
-      <input type="hidden" name="email" value={email} />
+    <form action={action} className="flex w-full flex-col gap-2">
       <input type="hidden" name="isoDate" value={isoDate} />
       <Button className="w-full" type="submit" disabled={isPending}>
         {isPending ? (
@@ -62,25 +56,20 @@ export function CreateNewWaitListEntryButton({
           <span>Skrá mig</span>
         )}
       </Button>
+      {result && !result.ok && (
+        <p role="alert" className="text-sm text-destructive">
+          {result.error}
+        </p>
+      )}
     </form>
   )
 }
 
-export function RemoveFromWaitlistButton({
-  isoDate,
-  email,
-}: {
-  isoDate: string
-  email: string
-}) {
-  const [error, action, isPending] = useActionState(removeFromWaitlist, null)
-  if (error) {
-    console.error("Error removing from waitlist", error)
-  }
+export function RemoveFromWaitlistButton({ isoDate }: { isoDate: string }) {
+  const [result, action, isPending] = useActionState(removeFromWaitlist, null)
 
   return (
     <form action={action}>
-      <input type="hidden" name="email" value={email} />
       <input type="hidden" name="isoDate" value={isoDate} />
       <Button
         type="submit"
@@ -94,6 +83,11 @@ export function RemoveFromWaitlistButton({
           <Trash2Icon size={16} />
         )}
       </Button>
+      {result && !result.ok && (
+        <p role="alert" className="text-sm text-destructive">
+          {result.error}
+        </p>
+      )}
     </form>
   )
 }

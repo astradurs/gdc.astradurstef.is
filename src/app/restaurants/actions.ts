@@ -1,34 +1,48 @@
 "use server"
+
+import { prisma } from "@/db/prisma-client"
+import type { ActionResult } from "@/lib/action-result"
+import { getCurrentUser } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 
-export async function upsertVote(previousState: unknown, formData: FormData) {
-  const f = "action.upsertVote"
-  console.log({ f }, previousState)
-  const vote = formData.get("vote")
-  const restaurantid = formData.get("restaurantid")
-  const email = formData.get("email")
+const voteInput = z.object({
+  restaurantid: z.string().trim().min(1).max(200),
+  vote: z.enum(["up", "down"]),
+})
 
-  if (vote !== "up" && vote !== "down") {
-    throw new Error("Invalid vote")
-  }
-  const voteValue = vote === "up" ? true : false
+export async function upsertVote(
+  _previousState: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  const user = await getCurrentUser()
+  if (!user) return { ok: false, error: "Þú þarft að skrá þig inn" }
+
+  const parsed = voteInput.safeParse({
+    restaurantid: formData.get("restaurantid"),
+    vote: formData.get("vote"),
+  })
+  if (!parsed.success) return { ok: false, error: "Ógild beiðni" }
+  const { restaurantid, vote } = parsed.data
+  const voteValue = vote === "up"
+
   try {
-    console.log({ f }, "Sending vote to server", {
-      email,
-      restaurantid,
-      vote: voteValue,
+    const restaurant = await prisma.restaurants.findUnique({
+      where: { id: restaurantid },
+      select: { id: true },
     })
-    const url = `${process.env.HOST}/api/restaurants/${restaurantid}`
-    console.log({ f }, "URL: ", url)
-    await fetch(url, {
-      method: "POST",
-      body: JSON.stringify({ email, vote: voteValue }),
+    if (!restaurant) return { ok: false, error: "Veitingastaður fannst ekki" }
+
+    await prisma.votes.upsert({
+      where: { email_restaurantid: { email: user.email, restaurantid } },
+      update: { vote: voteValue },
+      create: { email: user.email, restaurantid, vote: voteValue },
     })
-    console.log({ f }, "✅")
   } catch (error) {
-    console.error({ f }, "❌", error)
-    return error
-  } finally {
-    revalidatePath("/restaurants")
+    console.error({ f: "upsertVote" }, error)
+    return { ok: false, error: "Eitthvað fór úrskeiðis, reyndu aftur" }
   }
+
+  revalidatePath("/restaurants")
+  return { ok: true }
 }

@@ -53,7 +53,6 @@ export default async function Waitlist({
     <div className="flex flex-col">
       <CreateNewWaitListEntryButton
         isoDate={isoDate}
-        email={email}
         isRegistered={isRegistered}
         registrationStatus={registrationStatus}
         registrationStart={registrationStart}
@@ -90,10 +89,7 @@ export default async function Waitlist({
                     <TableCell className="grid grid-cols-2 items-center gap-2">
                       <span>{index + 1}</span>
                       {row.email === email && (
-                        <RemoveFromWaitlistButton
-                          email={email}
-                          isoDate={isoDate}
-                        />
+                        <RemoveFromWaitlistButton isoDate={isoDate} />
                       )}
                     </TableCell>
                   </TableRow>

@@ -40,10 +40,7 @@ export function RestaurantRow({
   restaurant: TRestaurant
   user: CurrentUser | null
 }) {
-  const [error, action, isPending] = useActionState(upsertVote, null)
-  if (error) {
-    console.error("Error upserting vote", error)
-  }
+  const [result, action, isPending] = useActionState(upsertVote, null)
   const showUpvoteDownvote = user !== null && user?.email !== undefined
 
   const userVote = restaurant.votes.find((vote) => vote.email === user?.email)
@@ -80,7 +77,6 @@ export function RestaurantRow({
       <TableCell className="flex gap-4 items-center col-span-1">
         {showUpvoteDownvote ? (
           <form action={action}>
-            <input type="hidden" name="email" value={user?.email} />
             <input type="hidden" name="restaurantid" value={restaurant.id} />
             <div className="flex flex-col sm:flex-row gap-2">
               <VoteButton
@@ -95,6 +91,11 @@ export function RestaurantRow({
               />
               {isPending && <Loader2Icon className="animate-spin" />}
             </div>
+            {result && !result.ok && (
+              <p role="alert" className="text-sm text-destructive">
+                {result.error}
+              </p>
+            )}
           </form>
         ) : (
           <div className="flex gap-1 items-center">
