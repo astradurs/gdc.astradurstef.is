@@ -1,66 +1,56 @@
 # GDC
 
-GDC is a dinner club web app (Icelandic UI). Members sign in, browse upcoming
-dinner events, register for an event or join its waitlist, and keep track of
-restaurants. Event content is managed in Sanity; registrations, users and
-restaurants live in Postgres.
+Dinner club web app, with an Icelandic UI. Members sign in with a passkey, see
+upcoming events and sign up for them. It's invite only: there is no public sign-up.
 
 ## Stack
 
-- Next.js 15 (App Router) with React 18 and TypeScript
-- Sanity (embedded Studio at `/studio`) for events
-- Prisma + Postgres for users, registrations, waitlists and restaurants
-- WorkOS AuthKit for authentication
-- Tailwind CSS, shadcn/ui and lucide icons, `next-themes` for dark mode
+- TanStack Start (React 19, TypeScript) on Cloudflare Workers
+- D1 through Drizzle, and R2 for event images
+- Better Auth, passkeys only
+- Tailwind CSS 4 and shadcn/ui
 - bun as the package manager
 
 ## Getting started
 
 ```bash
-bun install        # also runs `prisma generate`
-cp .env.example .env.local   # then fill in the values
+bun install
+cp .dev.vars.example .dev.vars   # fill in BETTER_AUTH_SECRET
+bun run db:migrate
+bun run admin-link you@example.com "Your Name"
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open the link that `admin-link` prints to create your passkey. The database and
+images are local, under `.cloudflare/state`.
 
-Other scripts: `bun run build`, `bun start`, `bun run lint`.
-
-## Environment variables
-
-See `.env.example` for the full list (names only). In short:
-
-- Sanity: `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`,
-  `NEXT_PUBLIC_SANITY_API_VERSION`, `SANITY_API_READ_TOKEN`
-- WorkOS: `WORKOS_API_KEY`, `WORKOS_CLIENT_ID`, `WORKOS_COOKIE_PASSWORD`,
-  `NEXT_PUBLIC_WORKOS_REDIRECT_URI` (must end in `/callback`)
-- Webhook secrets: `WORKOS_WEBHOOK_SECRET` (WorkOS → `/api/user`) and
-  `SANITY_REVALIDATE_SECRET` (Sanity → `/api/revalidate`). Both routes reject
-  unsigned requests and return 500 if their secret is unset.
-- Postgres: `POSTGRES_PRISMA_URL` and `POSTGRES_URL_NON_POOLING` are used by
-  Prisma; the other `POSTGRES_*` variables are not used by the app
-- `HOST`: public base URL of the app
-
-## Database scripts
-
-The `db:*` scripts load `.env.development.local` through the `dotenv` CLI and
-run Prisma against the schema in `prisma/schema.prisma`:
-
-| Script | What it does |
+| Command | What it does |
 | --- | --- |
-| `bun run db:pull` | Introspect the database into the schema |
-| `bun run db:push` | Push the schema without creating a migration |
-| `bun run db:generate` | Generate the Prisma client |
-| `bun run db:migrate:dev` | Create and apply a migration |
-| `bun run db:migrate:reset` | Reset the database and reapply migrations |
-| `bun run db:migrate:introspect` | Create a migration named `introspected_change` |
-| `bun run db:seed` | Run the seed script |
-| `bun run studio` | Open Prisma Studio |
+| `bun run test` | Tests, run in the Workers runtime against a local D1 |
+| `bun run typecheck` | Generates binding types, then checks types |
+| `bun run db:generate` | Writes a migration after you change `src/db` |
+
+## How invites work
+
+- **Shared link:** lists members who have no passkey yet; you pick your name and
+  create one. Expires after 14 days, can be switched off, and never lists admins.
+- **Personal link:** for one member, works once, expires after 7 days. Use it for
+  new members and lost devices.
+- **Wrong claim:** "Losa" on the admin page removes the member's passkeys, signs
+  them out and frees the name.
+- **Locked out yourself:** run `admin-link` again.
+
+The rules live in `src/lib/invites.server.ts`.
+
+## Good to know
+
+- Passkeys are tied to the domain in `BETTER_AUTH_URL`. Changing the domain means
+  everyone needs a new link.
+- The Workers runtime has no Icelandic locale data. Use `formatDate`, not
+  `toLocaleString("is-IS")`.
+- `src/lib/import.ts` copies members from WorkOS and events from Sanity. Delete it
+  after the move.
 
 ## Deployment
 
-Not deployed anywhere at the moment. The host, and possibly the framework and
-data layer, are being decided in
-[#16](https://github.com/astradurs/gdc.astradurstef.is/issues/16).
-
-`bun run build` runs `prisma generate` before `next build`.
+Not deployed yet. See [#15](https://github.com/astradurs/gdc.astradurstef.is/issues/15).

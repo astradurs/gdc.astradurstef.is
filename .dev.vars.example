@@ -1,0 +1,11 @@
+# Copy to .dev.vars and fill in. Never commit real values.
+
+# openssl rand -base64 32
+BETTER_AUTH_SECRET=
+# The site's own address. Passkeys are tied to its domain.
+BETTER_AUTH_URL=http://localhost:3000
+
+# Only for the one-off imports on the admin page
+WORKOS_API_KEY=
+SANITY_PROJECT_ID=
+SANITY_DATASET=
