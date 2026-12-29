@@ -38,7 +38,7 @@ See `.env.example` for the full list (names only). In short:
   `SANITY_REVALIDATE_SECRET` (Sanity → `/api/revalidate`). Both routes reject
   unsigned requests and return 500 if their secret is unset.
 - Postgres: `POSTGRES_PRISMA_URL` and `POSTGRES_URL_NON_POOLING` are used by
-  Prisma; the other `POSTGRES_*` variables are provided by Vercel Postgres
+  Prisma; the other `POSTGRES_*` variables are not used by the app
 - `HOST`: public base URL of the app
 
 ## Database scripts
@@ -59,4 +59,8 @@ run Prisma against the schema in `prisma/schema.prisma`:
 
 ## Deployment
 
-Deployed on Vercel. `bun run build` runs `prisma generate` before `next build`.
+Not deployed anywhere at the moment. The host, and possibly the framework and
+data layer, are being decided in
+[#16](https://github.com/astradurs/gdc.astradurstef.is/issues/16).
+
+`bun run build` runs `prisma generate` before `next build`.
